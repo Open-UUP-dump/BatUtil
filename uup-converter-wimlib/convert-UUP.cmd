@@ -758,6 +758,8 @@ call :BootPE
 call :BootADK
 )
 if %RefESD% neq 0 call :uups_backup
+if exist "%~dp0WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0WUEConfig.ini" -Build "%_build%" -Arch "%arch%"
+if errorlevel 1 exit /b 1
 if exist "!_cabdir!\" (
 if %AddUpdates% equ 1 if %_updexist% equ 1 call :dk_color1 %Blue% "=== Removing temporary files . . ." 4
 rmdir /s /q "!_cabdir!\" %_Nul3%
