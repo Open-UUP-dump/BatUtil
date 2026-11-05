@@ -1043,7 +1043,7 @@ set _runDRV=1
 if defined DrvOpt if %mounted% equ 0 (
 if %_file%==%WIMFILE% (call :uups_update %WIMFILE%) else (call :uups_update install.iso)
 )
-if exist "%~dp0files\WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Apps -Image "%_file%"
+if not defined _wueAppsDone if exist "%~dp0files\WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Apps -Image "%_file%"
 if errorlevel 1 exit /b 1
 if %_file%==%WIMFILE% goto :%_rtrn%
 if %AddUpdates% equ 2 if %_updexist% equ 1 (
@@ -3968,6 +3968,11 @@ if %WimRE% equ 1 goto :doupdt
 if %_runIPA% equ 0 goto :doupdt
 call :dk_color1 %Gray% "=== Adding Apps . . ." 4 5
 call :appx_wim
+if %WimRE% equ 0 if exist "%~dp0files\WUE.ps1" (
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Apps -Image "%_mount%"
+if errorlevel 1 exit /b 1
+set _wueAppsDone=1
+)
 if %_noApps% equ 0 (
 %_dism2%:"!_cabdir!" /Commit-Wim /MountDir:"%_mount%"
 )
@@ -4040,6 +4045,11 @@ goto :doDrivers
 :doappx
 call :dk_color1 %Gray% "=== Adding Apps . . ." 4 5
 call :appx_wim
+if %WimRE% equ 0 if exist "%~dp0files\WUE.ps1" (
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Apps -Image "%_mount%"
+if errorlevel 1 exit /b 1
+set _wueAppsDone=1
+)
 
 :doDrivers
 if not defined DrvOpt goto :doCommit
