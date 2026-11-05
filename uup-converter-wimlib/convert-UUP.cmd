@@ -758,7 +758,7 @@ call :BootPE
 call :BootADK
 )
 if %RefESD% neq 0 call :uups_backup
-if exist "%~dp0WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0WUEConfig.ini" -Build "%_build%" -Arch "%arch%"
+if exist "%~dp0WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Media
 if errorlevel 1 exit /b 1
 if exist "!_cabdir!\" (
 if %AddUpdates% equ 1 if %_updexist% equ 1 call :dk_color1 %Blue% "=== Removing temporary files . . ." 4
@@ -1043,6 +1043,8 @@ set _runDRV=1
 if defined DrvOpt if %mounted% equ 0 (
 if %_file%==%WIMFILE% (call :uups_update %WIMFILE%) else (call :uups_update install.iso)
 )
+if exist "%~dp0WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Apps -Image "%_file%"
+if errorlevel 1 exit /b 1
 if %_file%==%WIMFILE% goto :%_rtrn%
 if %AddUpdates% equ 2 if %_updexist% equ 1 (
 call :uups_external
