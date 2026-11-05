@@ -4742,12 +4742,13 @@ set _delta=msdelta.dll
 set _pspsfx=%_psc%
 set basekbn=
 set basepkg=
-set "_mount=%_drv%\MountUUP"
+set "_mountSuffix=%RANDOM%%RANDOM%"
+set "_mount=%_drv%\MountUUP_%_mountSuffix%"
 set "_ntf=NTFS"
 if /i not "%_drv%"=="%SystemDrive%" if %_cwmi% equ 1 for /f "tokens=2 delims==" %%# in ('"wmic volume where DriveLetter='%_drv%' get FileSystem /value"') do set "_ntf=%%#"
 if /i not "%_drv%"=="%SystemDrive%" if %_cwmi% equ 0 for /f %%# in ('%_psc% "(([WMISEARCHER]'Select * from Win32_Volume where DriveLetter=\"%_drv%\"').Get()).FileSystem"') do set "_ntf=%%#"
 if /i not "%_ntf%"=="NTFS" (
-set "_mount=%SystemDrive%\MountUUP"
+set "_mount=%SystemDrive%\MountUUP_%_mountSuffix%"
 )
 set "_ln2=____________________________________________________________"
 set "_ln1=________________________________________________"
