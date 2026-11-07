@@ -744,7 +744,6 @@ if %_Debug% neq 0 set SkipWinRE=1
 set _rtrn=BakISO
 goto :WinreWim
 :BakISO
-set "_wueMediaPacked="
 call :dk_color1 %Blue% "=== Creating boot.wim . . ." 4
 if %AddUpdates% equ 2 if %_updexist% equ 1 (
 call :uups_du
@@ -759,10 +758,6 @@ call :BootPE
 call :BootADK
 )
 if %RefESD% neq 0 call :uups_backup
-if not defined _wueMediaPacked if exist "%~dp0files\WUE.ps1" (
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Media
-if errorlevel 1 exit /b 1
-)
 if exist "!_cabdir!\" (
 if %AddUpdates% equ 1 if %_updexist% equ 1 call :dk_color1 %Blue% "=== Removing temporary files . . ." 4
 rmdir /s /q "!_cabdir!\" %_Nul3%
@@ -1181,12 +1176,8 @@ offlinereg.exe .\bin\temp\SOFTWARE "%_wper%" setvalue CustomBackground "%_root%\
 offlinereg.exe .\bin\temp\SOFTWARE.new "%_wper%" deletevalue CustomShell %_Nul3%
 >>bin\boot-wim.txt echo add 'bin^\temp^\SOFTWARE.new' '^\Windows^\System32^\config^\SOFTWARE'
 if exist "%~dp0files\WUE.ps1" (
-findstr /i /c:"BootWimCommands" "%~dp0files\WUE.ps1" %_Nul1%
-if not errorlevel 1 (
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Media -BootWimCommands "bin\boot-wim.txt"
 if errorlevel 1 exit /b 1
-set _wueMediaPacked=1
-)
 )
 wimlib-imagex.exe update ISOFOLDER\sources\boot.wim 2 < bin\boot-wim.txt %_Null%
 wimlib-imagex.exe info ISOFOLDER\sources\boot.wim 2 --image-property FLAGS=2 %_Nul3%
