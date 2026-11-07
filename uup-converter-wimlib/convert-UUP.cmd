@@ -744,6 +744,7 @@ if %_Debug% neq 0 set SkipWinRE=1
 set _rtrn=BakISO
 goto :WinreWim
 :BakISO
+set "_wueMediaPacked="
 call :dk_color1 %Blue% "=== Creating boot.wim . . ." 4
 if %AddUpdates% equ 2 if %_updexist% equ 1 (
 call :uups_du
@@ -758,8 +759,10 @@ call :BootPE
 call :BootADK
 )
 if %RefESD% neq 0 call :uups_backup
-if exist "%~dp0files\WUE.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Media
+if not defined _wueMediaPacked if exist "%~dp0files\WUE.ps1" (
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Media
 if errorlevel 1 exit /b 1
+)
 if exist "!_cabdir!\" (
 if %AddUpdates% equ 1 if %_updexist% equ 1 call :dk_color1 %Blue% "=== Removing temporary files . . ." 4
 rmdir /s /q "!_cabdir!\" %_Nul3%
@@ -1177,6 +1180,14 @@ wimlib-imagex.exe extract ISOFOLDER\sources\boot.wim 2 Windows\System32\config\S
 offlinereg.exe .\bin\temp\SOFTWARE "%_wper%" setvalue CustomBackground "%_root%\System32\setup.bmp" 2 %_Nul3%
 offlinereg.exe .\bin\temp\SOFTWARE.new "%_wper%" deletevalue CustomShell %_Nul3%
 >>bin\boot-wim.txt echo add 'bin^\temp^\SOFTWARE.new' '^\Windows^\System32^\config^\SOFTWARE'
+if exist "%~dp0files\WUE.ps1" (
+findstr /i /c:"BootWimCommands" "%~dp0files\WUE.ps1" %_Nul1%
+if not errorlevel 1 (
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0files\WUE.ps1" -IsoFolder "ISOFOLDER" -Config "%~dp0files\WUEConfig.ini" -Build "%_build%" -Arch "%arch%" -Stage Media -BootWimCommands "bin\boot-wim.txt"
+if errorlevel 1 exit /b 1
+set _wueMediaPacked=1
+)
+)
 wimlib-imagex.exe update ISOFOLDER\sources\boot.wim 2 < bin\boot-wim.txt %_Null%
 wimlib-imagex.exe info ISOFOLDER\sources\boot.wim 2 --image-property FLAGS=2 %_Nul3%
 if defined _bkimg (
@@ -4066,6 +4077,7 @@ if defined DrvSrcALL %_dism2%:"!_cabdir!" %dismtarget% /LogPath:"%_dLog%\DrvOS.l
 if defined DrvSrcOS %_dism2%:"!_cabdir!" %dismtarget% /LogPath:"%_dLog%\DrvOS.log" /Add-Driver /Driver:"!DrvSrcOS!" /Recurse
 
 :doCommit
+if %WimRE% equ 0 call :WUE_CleanInetpub
 if %_noSave% equ 1 goto :noCommit
 call :wds_rem
 %_dism2%:"!_cabdir!" /Commit-Wim /MountDir:"%_mount%"
@@ -4218,6 +4230,18 @@ if /i not "%~1"=="" set "_Nul8="
 %_dism1% /Image:"%_mount%" /LogPath:"%_dLog%\DismNUL.log" /Get-Packages %_Null%
 %_dism1% /Unmount-Wim /MountDir:"%_mount%" /Discard %_Nul8%
 %_dism1% /Cleanup-Wim %_Null%
+goto :eof
+
+rem Remove the empty C:\inetpub folder created by recent Windows 11 cumulative updates.
+rem A non-empty folder is left alone, since that means IIS is actually configured.
+:WUE_CleanInetpub
+for %%# in ("%_mount%\inetpub" "%_mount%\Windows\inetpub") do if exist "%%~#" (
+dir /b /a "%%~#\*" %_Nul2% | findstr . %_Nul1%
+if errorlevel 1 (
+rmdir "%%~#" %_Nul3%
+if not exist "%%~#" set _noSave=0
+)
+)
 goto :eof
 
 :cleanup
